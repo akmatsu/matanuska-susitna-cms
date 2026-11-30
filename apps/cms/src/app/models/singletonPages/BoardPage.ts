@@ -12,6 +12,7 @@ import {
 import { customText } from '../../../components/customFields/Markdown';
 import { relationship } from '@keystone-6/core/fields';
 import { logger } from '../../../configs/logger';
+import { markdownToTipTapJson } from '../../../utils/toTipTap/markdownToTipTapJson';
 
 const BoardPage = list({
   isSingleton: true,
@@ -110,6 +111,24 @@ const BoardPage = list({
         appendId: '-boards',
         isSingleton: true,
       });
+
+      if (args.operation !== 'create' && args.operation !== 'update') return;
+
+      // BoardPage has no `content` field in Keystone's schema. The Laravel CMS
+      // added the column, so write it with raw SQL, like basePage's body hook
+      // writes `content` for every other page. An empty body sets null so the
+      // Laravel CMS never shows stale text. Errors are only logged, so a save
+      // still works when the column does not exist yet.
+      try {
+        const markdown = args.item?.body as string | null | undefined;
+        const json = markdown
+          ? JSON.stringify(await markdownToTipTapJson(markdown))
+          : null;
+        await args.context.sudo().prisma
+          .$executeRaw`UPDATE "BoardPage" SET "content" = ${json}::jsonb WHERE "id" = ${Number(args.item?.id)}`;
+      } catch (err) {
+        logger.error(err, 'Error updating BoardPage content');
+      }
     },
   },
 });
