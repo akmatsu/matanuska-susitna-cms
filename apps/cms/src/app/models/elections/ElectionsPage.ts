@@ -17,6 +17,7 @@ import {
 import { customText } from '../../../components/customFields/Markdown';
 import { checkbox, integer, relationship, text } from '@keystone-6/core/fields';
 import { logger } from '../../../configs/logger';
+import { syncElectionRichTextHook } from '../../../utils/toTipTap/syncElectionRichText';
 
 export const EarlyVotingLocation = list({
   access: {
@@ -220,6 +221,7 @@ const ElectionsPage = list({
         appendId: '-elections',
         isSingleton: true,
       });
+      await syncElectionRichTextHook(args);
     },
   },
 });

@@ -8,6 +8,7 @@ import {
 } from '@keystone-6/core/types';
 import { relationalDisplayFields } from './typesense';
 import v from 'voca';
+import { syncElectionRichText } from './toTipTap/syncElectionRichText';
 
 export type Mode = 'create' | 'update';
 export type ModelDelegateKey = Uncapitalize<Prisma.ModelName>;
@@ -210,7 +211,7 @@ export async function getSearchData(
 }
 
 /** Creates a new copy of an item (for drafts or versions) */
-export function createNewCopy(
+export async function createNewCopy(
   modelKey: ModelDelegateKey,
   { id, title, ...data }: any,
   ctx: Context,
@@ -219,7 +220,7 @@ export function createNewCopy(
     create: (args: { data: any }) => Promise<any>;
   };
 
-  return delegate.create({
+  const copy = await delegate.create({
     data: mapDataFields(
       data,
       {
@@ -231,6 +232,11 @@ export function createNewCopy(
       'create',
     ),
   });
+
+  // This write skips Keystone hooks, so sync the Laravel JSON columns here.
+  await syncElectionRichText(capitalizeFirstLetter(modelKey), copy.id, ctx);
+
+  return copy;
 }
 
 interface PublishUpdateArgs {
@@ -284,7 +290,7 @@ export const publishUpdatedDataDB: PublishUpdateFn = (
  * Publishes the updated data by updating the original item with data from a draft/version.
  * Does not trigger hooks defined on the list
  */
-export const publishUpdatedData: PublishUpdateFn = (
+export const publishUpdatedData: PublishUpdateFn = async (
   modelKey,
   data,
   ctx,
@@ -293,7 +299,18 @@ export const publishUpdatedData: PublishUpdateFn = (
   const delegate = ctx.sudo().prisma[
     modelKey
   ] as unknown as DelegateWithFindUnique;
-  return delegate.update(buildPublishPayload(data, customData));
+  const published = await delegate.update(
+    buildPublishPayload(data, customData),
+  );
+
+  // This write skips Keystone hooks, so sync the Laravel JSON columns here.
+  await syncElectionRichText(
+    capitalizeFirstLetter(modelKey),
+    published.id,
+    ctx,
+  );
+
+  return published;
 };
 
 function getPrismaModel(modelName: string) {
