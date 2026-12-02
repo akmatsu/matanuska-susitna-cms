@@ -39,7 +39,11 @@ interface Options {
   mainAccess?: ListAccessControl<any>;
   /** Hooks that only run on main model, not draft or versions */
   mainHooks?: ListHooks<BaseListTypeInfo>;
-  /** Hooks that run on all models, including draft and versions*/
+  /**
+   * Hooks that run on all models, including draft and versions.
+   * On Main and Draft, beforeOperation is not called: those lists define
+   * their own and it replaces this one. afterOperation is called.
+   */
   hooks?: ListHooks<BaseListTypeInfo>;
   mainGraphqlOptions?: ListConfig<any>['graphql'];
   mainUI?: ListConfig<any>['ui'];
@@ -232,15 +236,8 @@ export function DraftAndVersionsFactory<TFields extends BaseFields<any>>(
                 typeOverride: opts.searchTypeOverride,
               });
 
-            const userHook = opts.mainHooks?.afterOperation;
-            if (typeof userHook === 'function') {
-              await userHook(args);
-            } else if (
-              typeof userHook === 'object' &&
-              userHook[args.operation]
-            ) {
-              await userHook[args.operation]!(args as any);
-            }
+            await runAfterOperation(opts.hooks?.afterOperation, args);
+            await runAfterOperation(opts.mainHooks?.afterOperation, args);
           } catch (error) {
             logger.error(error, 'Error in afterOperation hook');
           }
@@ -338,6 +335,8 @@ export function DraftAndVersionsFactory<TFields extends BaseFields<any>>(
           }
         },
         async afterOperation(args) {
+          await runAfterOperation(opts.hooks?.afterOperation, args);
+
           if (args.operation === 'update') {
             const og = await args.context.sudo().db[listKey].findOne({
               where: { id: args.item.originalId },
@@ -392,6 +391,28 @@ export function DraftAndVersionsFactory<TFields extends BaseFields<any>>(
       },
     }),
   };
+}
+
+/**
+ * Calls a user afterOperation hook, which can be a function or an object
+ * with one function per operation. The Main and Draft lists define their own
+ * afterOperation, which replaces the one spread in from the options, so they
+ * must call the user hooks themselves.
+ */
+async function runAfterOperation(
+  hook: ListHooks<BaseListTypeInfo>['afterOperation'],
+  args: Parameters<
+    Extract<
+      NonNullable<ListHooks<BaseListTypeInfo>['afterOperation']>,
+      (...a: any[]) => any
+    >
+  >[0],
+) {
+  if (typeof hook === 'function') {
+    await hook(args);
+  } else if (typeof hook === 'object' && hook[args.operation]) {
+    await hook[args.operation]!(args as any);
+  }
 }
 
 async function createVersion(
