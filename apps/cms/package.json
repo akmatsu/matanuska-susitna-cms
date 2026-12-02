@@ -24,7 +24,8 @@
     "db:seed": "tsx ./seed-data.ts",
     "codegen": "pnpm exec graphql-codegen --config ./codegen.ts",
     "codegen:watch": "pnpm exec graphql-codegen --config ./codegen.ts --watch",
-    "postinstall": "prisma generate && keystone postinstall"
+    "postinstall": "prisma generate && keystone postinstall",
+    "test": "tsx --test 'src/**/*.test.ts'"
   },
   "dependencies": {
     "@graphql-tools/schema": "^10.0.30",
