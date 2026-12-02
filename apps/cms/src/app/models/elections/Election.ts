@@ -27,6 +27,7 @@ import {
   isNotElectionUser,
 } from '../../access';
 import { customText } from '../../../components/customFields/Markdown';
+import { syncElectionRichTextHook } from '../../../utils/toTipTap/syncElectionRichText';
 
 const listKey = 'Election';
 
@@ -73,6 +74,9 @@ const Proposition = list({
         },
       },
     }),
+  },
+  hooks: {
+    afterOperation: syncElectionRichTextHook,
   },
 });
 
@@ -324,6 +328,10 @@ const {
     mainUI: {
       hideCreate: isNotElectionUser,
       isHidden: isNotElectionUser,
+    },
+    // Runs on Election, ElectionDraft and ElectionVersion.
+    hooks: {
+      afterOperation: syncElectionRichTextHook,
     },
     versionLimit: 20,
     versionAgeDays: 365,
