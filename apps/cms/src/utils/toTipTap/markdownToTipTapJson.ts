@@ -31,6 +31,7 @@ import { DocCollection, remarkDocCollectionDirective } from './docCollection';
 import { IframeExtension, remarkIframeDirective } from './iframe';
 import { DynamicLinkMark, remarkDynamicLinkDirective } from './dynamicLink';
 import { ImageInline, remarkImagePlugin } from './imageInline';
+import { remarkUnknownDirectivesToText } from './unknownDirectives';
 
 export async function markdownToTipTapJson(markdown: string) {
   const html = await unified()
@@ -47,6 +48,8 @@ export async function markdownToTipTapJson(markdown: string) {
     .use(remarkDynamicLinkDirective)
     .use(remarkTextAlignmentDirective)
     .use(remarkImagePlugin)
+    // Must stay after every directive plugin above.
+    .use(remarkUnknownDirectivesToText)
     .use(remarkRehype, { allowDangerousHtml: true })
     .use(rehypeStringify, { allowDangerousHtml: true })
     .process(markdown);
