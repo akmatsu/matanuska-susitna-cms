@@ -31,9 +31,15 @@ export const nextAuthOptions: AuthOptions = {
         where: { authId: user.id },
       });
 
-      if (!u) {
-        const tu = await sudoContext.db.User.findOne({
-          where: { email: user.email?.toLowerCase() },
+      if (!u && user.email) {
+        // Admin-added users keep the case their email was typed in, so
+        // match it ignoring case. Until duplicates are merged, two rows can
+        // match; the oldest is the one that owns the content. This is the
+        // same rule the Laravel CMS uses.
+        const [tu] = await sudoContext.db.User.findMany({
+          where: { email: { equals: user.email, mode: 'insensitive' } },
+          orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+          take: 1,
         });
 
         if (tu) {
