@@ -1,5 +1,10 @@
 # CMS (Content Management System)
 
+> [!WARNING] 
+> **This Repo will be archived soon.**
+> 
+> we are in the process of swapping to a new [Laravel Based CMS](https://github.com/akmatsu/web-cms). Once our work on that project is complete, this repo will be marked as Archived. Please note the new repo is set to private for now, but we plan to make it public once we finish cutting everything over.
+
 A modern headless CMS built with [Keystone.js](https://keystonejs.com/), featuring GraphQL API, TypeSense search integration, and Azure AD authentication.
 
 > [!IMPORTANT]
